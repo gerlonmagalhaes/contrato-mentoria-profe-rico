@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contrato Digital - Mentoria Profe Rico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .loader {
+            border: 4px solid #f3f3f3; border-radius: 50%; border-top: 4px solid #166534; /* Verde escuro */
+            width: 24px; height: 24px; animation: spin 2s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .hidden { display: none; }
+        .signature-wrapper {
+            position: relative; width: 100%; height: 12rem;
+            -moz-user-select: none; -webkit-user-select: none; -ms-user-select: none; user-select: none;
+        }
+        #signature-pad { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+        #contract-content-modal p { white-space: pre-wrap; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container bg-white w-full max-w-3xl mx-auto p-8 md:p-12 rounded-2xl shadow-lg">
+        <div class="header text-center mb-8">
+            <!-- Placeholder de Logo genérico - pode substituir pelo oficial -->
+            <img src="https://placehold.co/200x80/166534/white?text=Profe+Rico" alt="Logo Profe Rico" class="mx-auto mb-4 rounded-lg">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Contrato Digital - Mentoria Profe Rico</h1>
+            <p class="text-gray-600 mt-2">Preencha os dados e o valor acordado para gerar seu contrato.</p>
+        </div>
+
+        <form id="contract-form">
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="form-group">
+                        <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1">Nome completo do aluno(a)</label>
+                        <input type="text" id="fullName" name="Nome do Aluno" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition" required placeholder="Digite seu nome completo">
+                    </div>
+                    <div class="form-group">
+                        <label for="cpf" class="block text-sm font-medium text-gray-700 mb-1">CPF</label>
+                        <input type="text" id="cpf" name="CPF" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition" required placeholder="000.000.000-00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="birthdate" class="block text-sm font-medium text-gray-700 mb-1">Data de Nascimento</label>
+                    <input type="date" id="birthdate" name="Data de Nascimento" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition" required>
+                </div>
+                
+                <!-- Campos do Plano e Valor -->
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <div class="form-group mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Programa Contratado</label>
+                        <input type="text" value="Mentoria Profe Rico (6 Meses)" readonly class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contractValue" class="block text-sm font-bold text-green-700 mb-1">Valor do Investimento (R$)</label>
+                        <input type="text" id="contractValue" name="Valor do Contrato" class="w-full px-4 py-3 border border-green-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition text-lg font-semibold text-gray-800" required placeholder="R$ 0,00">
+                        <small class="text-gray-500 mt-1 block">Insira o valor acordado para a mentoria.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mt-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Assinatura Digital</label>
+                <div class="signature-wrapper border border-gray-300 rounded-lg bg-gray-50">
+                    <canvas id="signature-pad"></canvas>
+                </div>
+                <div class="text-right">
+                    <button type="button" id="clear-signature" class="text-sm text-red-600 hover:underline mt-2">Limpar Assinatura</button>
+                </div>
+            </div>
+
+            <div class="terms mt-6">
+                <div class="flex items-start">
+                    <input type="checkbox" id="terms" name="terms" required class="h-4 w-4 text-green-600 border-gray-300 rounded focus:ring-green-500 mt-1">
+                    <label for="terms" class="ml-2 text-sm text-gray-700">Eu li e concordo com os <a href="#" id="view-contract-link" class="font-medium text-green-600 hover:underline">termos do contrato</a>.</label>
+                </div>
+            </div>
+            
+            <button type="submit" id="submit-button" class="w-full bg-green-700 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform transform hover:scale-105 mt-8 flex items-center justify-center">
+                <span id="button-text">Gerar e Baixar Contrato PDF</span>
+                <div id="loader" class="loader hidden ml-3"></div>
+            </button>
+        </form>
+
+        <div id="status-message" class="mt-6 text-center"></div>
+        
+        <!-- Modal -->
+        <div id="contract-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+             <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b sticky top-0 bg-white z-10">
+                    <h2 class="text-xl font-bold text-gray-800">Termos do Contrato - Profe Rico</h2>
+                    <button id="close-modal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+                </div>
+                <div id="contract-content-modal" class="p-6 text-sm text-gray-700 space-y-4"></div>
+                 <div class="p-4 border-t sticky bottom-0 bg-white text-right">
+                    <button id="close-modal-footer" class="bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300">Fechar</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer text-center mt-10 text-xs text-gray-500">
+            <p>Mentoria Profe Rico - Transformando Professores em Empreendedores Digitais</p>
+        </div>
+    </div>
+    
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        // --- DEFINIÇÃO DAS CLÁUSULAS (Adaptadas para Profe Rico - 6 meses) ---
+        const contractClauses = [
+            { 
+                title: 'CLÁUSULA 1 - OBJETO', 
+                text: '1.1. O presente contrato tem como objeto a prestação de serviços de mentoria de negócios digitais, denominada "Profe Rico", voltada para a capacitação do(a) CONTRATANTE na criação, estruturação e venda de produtos digitais e serviços educacionais online.\n1.2. A mentoria visa fornecer estratégias de posicionamento digital, marketing e vendas para professores que desejam empreender no mercado digital.' 
+            },
+            
+            { 
+                title: 'CLÁUSULA 2 - DURAÇÃO DO PROGRAMA', 
+                text: '2.1. O programa de mentoria tem duração de 6 (seis) meses. A vigência inicia-se na data de confirmação do pagamento e disponibilização do acesso, encerrando-se automaticamente após o decurso do prazo estipulado.' 
+            },
+            
+            { 
+                title: 'CLÁUSULA 3 - RESPONSABILIDADES DO/A CONTRATANTE', 
+                text: '3.1. O sucesso do programa depende da execução prática pelo(a) CONTRATANTE. Cabe ao aluno(a):\na) Participar ativamente dos encontros e consumir os materiais de apoio.\nb) Executar as tarefas práticas de criação de produto e produção de conteúdo.\nc) Implementar as estratégias de vendas sugeridas.\n3.2. A CONTRATADA não garante resultados financeiros específicos (lucro ou faturamento), pois estes dependem exclusivamente da dedicação, execução e variáveis de mercado alheias à mentoria.' 
+            },
+            
+            { 
+                title: 'CLÁUSULA 4 - ENTREGAS DA MENTORIA', 
+                text: '4.1. Durante a vigência de 6 (seis) meses, a CONTRATADA fornecerá:\na) Acesso à plataforma de aulas gravadas com o método Profe Rico.\nb) Encontros de acompanhamento em grupo ou individuais (conforme modalidade vigente da turma) para direcionamento estratégico.\nc) Suporte para dúvidas referentes à implementação do método.\n4.2. O acesso aos materiais gravados poderá ser estendido por período superior à mentoria a critério exclusivo da CONTRATADA.' 
+            },
+            
+            { 
+                title: 'CLÁUSULA 5 - PAGAMENTO E REEMBOLSO', 
+                text: '5.1. O valor acordado neste instrumento deve ser quitado conforme as condições comerciais estabelecidas no ato da compra.\n5.2. O/A CONTRATANTE poderá exercer o direito de arrependimento em até 7 (sete) dias corridos após a compra, conforme Art. 49 do CDC, sendo restituído o valor integral pago.\n5.3. Após o prazo de 7 dias, não haverá reembolso proporcional em caso de desistência, visto que o serviço e o conteúdo intelectual já estarão à disposição.' 
+            },
+            
+            { 
+                title: 'CLÁUSULA 6 - PROPRIEDADE INTELECTUAL', 
+                text: '6.1. Todo o material didático, métodos e estratégias apresentados são de propriedade exclusiva da CONTRATADA. É vedado ao(à) CONTRATANTE copiar, revender, compartilhar acesso ou plagiar o conteúdo da mentoria para terceiros, sob pena de sanções cíveis e criminais.' 
+            },
+            
+            {
+                title: 'CLÁUSULA 7 - DIREITO DE IMAGEM',
+                text: '7.1. O/A CONTRATANTE autoriza, a título gratuito, universal e definitivo, a captação, fixação e utilização de sua imagem e voz pela CONTRATADA, decorrentes da participação nos encontros da mentoria.\n7.2. O material gravado poderá ser utilizado para fins comerciais, publicitários, institucionais e educacionais, podendo ser veiculado em redes sociais, sites, lançamentos de infoprodutos e outros materiais de divulgação do método Profe Rico, sem que seja devida qualquer remuneração ao/à CONTRATANTE.'
+            },
+
+            { 
+                title: 'CLÁUSULA 8 - DISPOSIÇÕES FINAIS', 
+                text: '8.1. Ao assinar este contrato, o/a CONTRATANTE declara estar ciente de que a mentoria é uma atividade de meio, não de fim, comprometendo-se com sua própria evolução.\n8.2. A vigência de 6 (seis) meses conta-se a partir da liberação do acesso à plataforma.' 
+            }
+        ];
+
+        // --- ELEMENTOS DOM ---
+        const viewContractLink = document.getElementById('view-contract-link');
+        const contractModal = document.getElementById('contract-modal');
+        const closeModalButton = document.getElementById('close-modal');
+        const closeModalFooterButton = document.getElementById('close-modal-footer');
+        const contractContentModal = document.getElementById('contract-content-modal');
+        const cpfInput = document.getElementById('cpf');
+        const valueInput = document.getElementById('contractValue');
+
+        // --- MÁSCARA CPF ---
+        cpfInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            value = value.replace(/(\d{3})(\d)/, '$1.$2');
+            value = value.replace(/(\d{3})(\d)/, '$1.$2');
+            value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            e.target.value = value.slice(0, 14);
+        });
+
+        // --- MÁSCARA DE MOEDA (R$) ---
+        valueInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value === '') {
+                e.target.value = '';
+                return;
+            }
+            value = (parseInt(value) / 100).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+            e.target.value = value;
+        });
+
+        // --- FUNÇÕES DE CONTEÚDO ---
+        function getContractHtml() {
+            let htmlContent = '';
+            contractClauses.forEach(clause => {
+                htmlContent += `<h4 class="font-bold text-base mt-4 mb-1">${clause.title}</h4>`;
+                htmlContent += `<p class="text-sm text-gray-700">${clause.text}</p>`;
+            });
+            return htmlContent;
+        }
+        
+        viewContractLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            contractContentModal.innerHTML = getContractHtml();
+            contractModal.classList.remove('hidden');
+            contractModal.classList.add('flex');
+        });
+
+        const closeModal = () => {
+            contractModal.classList.add('hidden');
+            contractModal.classList.remove('flex');
+        };
+        closeModalButton.addEventListener('click', closeModal);
+        closeModalFooterButton.addEventListener('click', closeModal);
+        
+        // --- ASSINATURA ---
+        const canvas = document.getElementById('signature-pad');
+        const clearSignatureButton = document.getElementById('clear-signature');
+        const signaturePad = new SignaturePad(canvas, { backgroundColor: 'rgb(249, 250, 251)' }); // Cor bg-gray-50
+        
+        function resizeCanvas() {
+            const ratio =  Math.max(window.devicePixelRatio || 1, 1);
+            canvas.width = canvas.offsetWidth * ratio;
+            canvas.height = canvas.offsetHeight * ratio;
+            canvas.getContext("2d").scale(ratio, ratio);
+            signaturePad.clear(); // Limpa ao redimensionar para evitar artefatos
+        }
+        window.addEventListener("resize", resizeCanvas);
+        // Pequeno delay para garantir que o layout renderizou
+        setTimeout(resizeCanvas, 100);
+
+        clearSignatureButton.addEventListener('click', () => { signaturePad.clear(); });
+
+        // --- GERAÇÃO PDF ---
+        const form = document.getElementById('contract-form');
+        const statusMessage = document.getElementById('status-message');
+        const submitButton = document.getElementById('submit-button');
+        const buttonText = document.getElementById('button-text');
+        const loader = document.getElementById('loader');
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            if (signaturePad.isEmpty()) {
+                statusMessage.innerHTML = '<p class="text-red-600 font-semibold bg-red-50 p-2 rounded">Por favor, forneça sua assinatura no campo indicado.</p>';
+                return;
+            }
+
+            buttonText.textContent = 'Gerando PDF...';
+            loader.classList.remove('hidden');
+            submitButton.disabled = true;
+            statusMessage.innerHTML = '';
+
+            try {
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                // Dados
+                const fullName = document.getElementById('fullName').value;
+                const cpf = document.getElementById('cpf').value;
+                const contractValue = document.getElementById('contractValue').value;
+                const birthdateRaw = document.getElementById('birthdate').value;
+                const birthdate = birthdateRaw.split('-').reverse().join('/');
+
+                if (!fullName.trim().includes(' ')) {
+                    alert('Por favor, digite seu nome completo.');
+                    throw new Error("Nome incompleto");
+                }
+
+                const signatureImage = signaturePad.toDataURL('image/png');
+                const currentDate = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+                const pageHeight = pdf.internal.pageSize.height;
+                const pageWidth = pdf.internal.pageSize.width;
+                const margin = 20;
+                let y = margin;
+
+                // Helper de texto
+                const addText = (text, options = {}) => {
+                    const { size = 10, style = 'normal', align = 'left', spaceAfter = 5 } = options;
+                    
+                    pdf.setFontSize(size);
+                    pdf.setFont('helvetica', style);
+
+                    const maxLineWidth = pageWidth - (margin * 2);
+                    const finalAlign = align === 'center' ? align : null; 
+                    
+                    let xPos = margin;
+                    if (align === 'center') xPos = pageWidth / 2;
+                    
+                    const splitText = pdf.splitTextToSize(text, maxLineWidth);
+                    const textHeight = splitText.length * (size * 0.35 + 1); // Ajuste fino altura linha
+
+                    if (y + textHeight > pageHeight - margin) {
+                        pdf.addPage();
+                        y = margin;
+                    }
+
+                    pdf.text(splitText, xPos, y, { align: finalAlign });
+                    y += textHeight + spaceAfter;
+                };
+
+                // 1. Cabeçalho
+                addText(`CONTRATO MENTORIA PROFE RICO - 2025`, { size: 14, style: 'bold', align: 'center', spaceAfter: 15 });
+                
+                // 2. Partes e Dados
+                addText('CONTRATADA: MY PERSONAL TEACHER (PROFE RICO), inscrita no CNPJ sob o n° 31.890.545/0001-44.', { style: 'bold', spaceAfter: 8 });
+                
+                addText(`CONTRATANTE: ${fullName.toUpperCase()}`, { style: 'bold' });
+                addText(`CPF: ${cpf} | DATA DE NASCIMENTO: ${birthdate}`, { style: 'bold' });
+                addText(`OBJETO: MENTORIA PROFE RICO (6 MESES)`, { style: 'bold' });
+                addText(`VALOR DO INVESTIMENTO: ${contractValue}`, { style: 'bold', spaceAfter: 15 });
+                
+                // 3. Cláusulas
+                contractClauses.forEach(clause => {
+                    addText(clause.title, { style: 'bold', size: 11, spaceAfter: 4 });
+                    addText(clause.text, { size: 10, spaceAfter: 8, align: 'justify' });
+                });
+
+                // 4. Assinatura
+                addText(`Salvador/BA, ${currentDate}.`, { spaceAfter: 15 });
+                
+                const signatureWidthMm = 50;
+                const signatureHeightMm = 25;
+                
+                if (y + signatureHeightMm > pageHeight - margin) {
+                    pdf.addPage();
+                    y = margin;
+                }
+                
+                pdf.addImage(signatureImage, 'PNG', margin, y, signatureWidthMm, signatureHeightMm);
+                y += signatureHeightMm + 2;
+
+                addText('_________________________', { size: 10, spaceAfter: 2 });
+                addText(fullName, { size: 10 });
+                addText(`CPF: ${cpf}`, { size: 9 });
+                
+                // Rodapé contratada
+                y += 10;
+                if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+                
+                addText('DE ACORDO:', { size: 8, style: 'bold' });
+                addText('MY PERSONAL TEACHER / PROFE RICO', { size: 8 });
+
+                // Salvar (Sem contador)
+                pdf.save(`Contrato-ProfeRico-${fullName.replace(/\s+/g, '_')}.pdf`);
+
+                // Sucesso com botões
+                statusMessage.innerHTML = `
+                    <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-lg shadow-sm" role="alert">
+                        <p class="font-bold text-lg">Sucesso!</p>
+                        <p>O contrato no valor de <strong>${contractValue}</strong> foi gerado.</p>
+                        <p class="mt-2 text-sm">Verifique sua pasta de downloads.</p>
+                        <p class="mt-4 font-semibold">Envie o arquivo assinado para nós:</p>
+                        <div class="mt-3 flex flex-col sm:flex-row justify-center items-center gap-4">
+                            <a href="mailto:cursomyteacher@gmail.com?subject=Contrato Mentoria Profe Rico - ${encodeURIComponent(fullName)}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm">
+                                Enviar por E-mail
+                            </a>
+                            <a href="https://wa.me/5571920012811?text=${encodeURIComponent('Olá, segue em anexo meu contrato assinado da Mentoria Profe Rico.')}" target="_blank" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition shadow-sm">
+                                Enviar por WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                `;
+                
+                // Limpeza Opcional
+                // form.reset(); signaturePad.clear(); valueInput.value = '';
+
+            } catch (error) {
+                console.error(error);
+                statusMessage.innerHTML = `<p class="text-red-600 font-semibold">Erro ao gerar PDF: ${error.message}</p>`;
+            } finally {
+                buttonText.textContent = 'Gerar e Baixar Contrato PDF';
+                loader.classList.add('hidden');
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
