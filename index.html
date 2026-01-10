@@ -267,7 +267,15 @@
                 }
 
                 const signatureImage = signaturePad.toDataURL('image/png');
-                const currentDate = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+                
+                // DATA E HORA DA ASSINATURA
+                const currentDateTime = new Date().toLocaleString('pt-BR', { 
+                    day: 'numeric', 
+                    month: 'long', 
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
 
                 const pageHeight = pdf.internal.pageSize.height;
                 const pageWidth = pdf.internal.pageSize.width;
@@ -299,8 +307,8 @@
                     y += textHeight + spaceAfter;
                 };
 
-                // 1. Cabeçalho
-                addText(`CONTRATO MENTORIA PROFE RICO - 2025`, { size: 14, style: 'bold', align: 'center', spaceAfter: 15 });
+                // 1. Cabeçalho (REMOVIDO " - 2025")
+                addText(`CONTRATO MENTORIA PROFE RICO`, { size: 14, style: 'bold', align: 'center', spaceAfter: 15 });
                 
                 // 2. Partes e Dados
                 addText('CONTRATADA: MY PERSONAL TEACHER (PROFE RICO), inscrita no CNPJ sob o n° 31.890.545/0001-44.', { style: 'bold', spaceAfter: 8 });
@@ -317,7 +325,6 @@
                 });
 
                 // 4. Assinatura
-                addText(`Salvador/BA, ${currentDate}.`, { spaceAfter: 15 });
                 
                 const signatureWidthMm = 50;
                 const signatureHeightMm = 25;
@@ -340,6 +347,10 @@
                 
                 addText('DE ACORDO:', { size: 8, style: 'bold' });
                 addText('MY PERSONAL TEACHER / PROFE RICO', { size: 8 });
+
+                // DATA E HORA APÓS O "DE ACORDO"
+                y += 5;
+                addText(`Data da Assinatura: Salvador/BA, ${currentDateTime}.`, { size: 9, spaceAfter: 15 });
 
                 // Salvar (Sem contador)
                 pdf.save(`Contrato-ProfeRico-${fullName.replace(/\s+/g, '_')}.pdf`);
